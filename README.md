@@ -1,4 +1,4 @@
-# AppForge 3.0
+# AppForge 3.1
 
 **Created by [TheHamiX](https://github.com/TheHamiX)**
 

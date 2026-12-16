@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AppForge — native AppImage, Debian (.deb), and RPM package manager for Fedora.
+"""AppForge — graphical AppImage, Debian (.deb), and RPM package manager for Fedora.
 
 Created by TheHamiX (https://github.com/TheHamiX/AppForge).
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 import gi
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 try:
     gi.require_version('GioUnix', '2.0')
     from gi.repository import GioUnix
@@ -31,61 +31,231 @@ from appforge_core import (
     uninstall_app, update_app_shortcut,
 )
 
-VERSION = '3.0.0'
+VERSION = '3.1.0'
 AUTHOR = 'TheHamiX'
 REPO_URL = 'https://github.com/TheHamiX/AppForge'
 DOWNLOADS_DIR = Path.home() / 'Downloads'
 SETTINGS_PATH = Path.home() / '.config' / 'appforge' / 'settings.json'
+LOGO_PATH = Path(__file__).resolve().parent / 'assets' / 'appforge.svg'
 SUPPORTED_SUFFIXES = ('.appimage', '.deb', '.rpm')
 
 CSS = """
-.hero-dropzone {
-  background-color: @card_bg_color;
-  border: 2px dashed alpha(@accent_color, 0.42);
-  border-radius: 20px;
-  padding: 36px 28px;
-  transition: border-color 180ms ease, background-color 180ms ease;
+/* Brand header */
+.brand-title {
+  font-weight: 800;
+  font-size: 1.02em;
 }
-.hero-dropzone:hover {
-  border-color: alpha(@accent_color, 0.85);
-  background-color: alpha(@accent_bg_color, 0.05);
-}
-.hero-icon-badge {
-  background-color: alpha(@accent_bg_color, 0.14);
+.version-pill {
+  background-color: alpha(@accent_bg_color, 0.16);
   color: @accent_color;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.72em;
+  font-weight: 700;
+}
+
+/* Vivid gradient hero banner */
+.hero-banner {
+  background-image: linear-gradient(135deg, #2563eb 0%, #6d28d9 56%, #db2777 100%);
+  border-radius: 24px;
+  padding: 34px 32px;
+  color: #ffffff;
+  box-shadow: 0 14px 36px alpha(#4f46e5, 0.28);
+  border: 1px solid alpha(#ffffff, 0.18);
+}
+.hero-logo-frame {
+  background-color: alpha(#ffffff, 0.16);
+  border: 1px solid alpha(#ffffff, 0.28);
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow: 0 8px 24px alpha(black, 0.18);
+}
+.hero-title {
+  font-size: 1.9em;
+  font-weight: 900;
+  color: #ffffff;
+}
+.hero-subtitle {
+  font-size: 1.0em;
+  color: alpha(#ffffff, 0.88);
+}
+.hero-cta {
+  background-image: none;
+  background-color: #ffffff;
+  color: #3730a3;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 10px 24px;
+  box-shadow: 0 6px 18px alpha(black, 0.22);
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.hero-cta:hover {
+  background-color: #eef2ff;
+  box-shadow: 0 8px 22px alpha(black, 0.30);
+}
+.hero-hint {
+  color: alpha(#ffffff, 0.78);
+  font-size: 0.84em;
+}
+
+/* Format showcase tiles */
+.format-tile {
+  background-color: @card_bg_color;
+  border-radius: 18px;
+  padding: 16px;
+  border: 1px solid alpha(currentColor, 0.08);
+  box-shadow: 0 4px 14px alpha(black, 0.06);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.format-tile:hover {
+  border-color: alpha(@accent_color, 0.50);
+  box-shadow: 0 8px 20px alpha(black, 0.12);
+}
+.tile-icon-blue {
+  background-image: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 10px;
+}
+.tile-icon-amber {
+  background-image: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 10px;
+}
+.tile-icon-emerald {
+  background-image: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 10px;
+}
+.tile-icon-purple {
+  background-image: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 10px;
+}
+
+/* Visual recent download cards */
+.recent-card {
+  background-color: @card_bg_color;
+  border-radius: 16px;
+  padding: 12px 14px;
+  border: 1px solid alpha(currentColor, 0.08);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.recent-card:hover {
+  border-color: alpha(@accent_color, 0.55);
+  box-shadow: 0 6px 18px alpha(black, 0.10);
+}
+
+/* Graphical App Store Cards */
+.app-card {
+  background-color: @card_bg_color;
   border-radius: 20px;
+  border: 1px solid alpha(currentColor, 0.09);
+  box-shadow: 0 4px 16px alpha(black, 0.07);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.app-card:hover {
+  border-color: alpha(@accent_color, 0.55);
+  box-shadow: 0 10px 26px alpha(black, 0.14);
+}
+.app-card-strip-appimage {
+  background-image: linear-gradient(90deg, #3b82f6, #6366f1);
+  border-radius: 20px 20px 0 0;
+  min-height: 5px;
+}
+.app-card-strip-deb {
+  background-image: linear-gradient(90deg, #f59e0b, #ef4444);
+  border-radius: 20px 20px 0 0;
+  min-height: 5px;
+}
+.app-card-body {
   padding: 16px;
 }
+.app-icon-squircle {
+  background-color: alpha(currentColor, 0.05);
+  border: 1px solid alpha(currentColor, 0.07);
+  border-radius: 16px;
+  padding: 8px;
+}
+.app-card-title {
+  font-size: 1.08em;
+  font-weight: 800;
+}
+.app-card-path {
+  font-size: 0.8em;
+  opacity: 0.65;
+}
+.app-card-footer {
+  border-top: 1px solid alpha(currentColor, 0.07);
+  padding: 10px 14px;
+  background-color: alpha(currentColor, 0.02);
+  border-radius: 0 0 20px 20px;
+}
+.launch-pill {
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-weight: 700;
+}
+
+/* Dashboard stat cards */
+.stats-card {
+  background-color: @card_bg_color;
+  border-radius: 18px;
+  padding: 14px 16px;
+  border: 1px solid alpha(currentColor, 0.08);
+  box-shadow: 0 4px 14px alpha(black, 0.05);
+}
+.stat-value {
+  font-size: 1.45em;
+  font-weight: 900;
+}
+.stat-label {
+  font-size: 0.8em;
+  opacity: 0.72;
+}
+
+/* Selected package banner */
+.selected-hero {
+  background-image: linear-gradient(135deg, alpha(@accent_bg_color, 0.16), alpha(#a855f7, 0.10));
+  border: 1px solid alpha(@accent_color, 0.30);
+  border-radius: 20px;
+  padding: 18px 20px;
+}
+.selected-title {
+  font-size: 1.22em;
+  font-weight: 800;
+}
+
+/* Status cards */
 .status-card {
   background-color: @card_bg_color;
-  border-radius: 14px;
-  padding: 14px 16px;
+  border-radius: 16px;
+  padding: 14px 18px;
   border: 1px solid alpha(currentColor, 0.08);
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 .status-card.status-success {
-  border-color: alpha(@success_color, 0.45);
-  background-color: alpha(@success_color, 0.07);
+  border-color: alpha(@success_color, 0.50);
+  background-color: alpha(@success_color, 0.08);
 }
 .status-card.status-error {
-  border-color: alpha(@error_color, 0.45);
-  background-color: alpha(@error_color, 0.07);
+  border-color: alpha(@error_color, 0.50);
+  background-color: alpha(@error_color, 0.08);
 }
 .status-card.status-busy {
-  border-color: alpha(@accent_color, 0.45);
+  border-color: alpha(@accent_color, 0.50);
 }
-.status-icon-success {
-  color: @success_color;
-}
-.status-icon-error {
-  color: @error_color;
-}
-.status-icon-idle {
-  color: @accent_color;
-}
+.status-icon-success { color: @success_color; }
+.status-icon-error { color: @error_color; }
+.status-icon-idle { color: @accent_color; }
+
+/* Activity log */
 .log-card {
   background-color: alpha(currentColor, 0.03);
-  border-radius: 10px;
+  border-radius: 12px;
   margin: 4px 12px 12px 12px;
   border: 1px solid alpha(currentColor, 0.07);
 }
@@ -93,61 +263,51 @@ CSS = """
   background-color: transparent;
   font-size: 0.9em;
 }
+
+/* Drag overlay */
 .drop-tint {
-  background-color: alpha(@accent_bg_color, 0.14);
+  background-color: alpha(#4f46e5, 0.22);
 }
 .drop-card {
   background-color: @card_bg_color;
   border: 2px solid @accent_color;
-  border-radius: 20px;
-  padding: 32px 44px;
-  box-shadow: 0 12px 32px alpha(black, 0.22);
+  border-radius: 24px;
+  padding: 36px 48px;
+  box-shadow: 0 18px 42px alpha(black, 0.28);
 }
-.drop-card image {
-  color: @accent_color;
-}
-.file-icon {
-  color: @accent_color;
-}
+.drop-card image { color: @accent_color; }
+.file-icon { color: @accent_color; }
+
+/* Badges & pills */
 .badge {
   border-radius: 999px;
   padding: 2px 10px;
-  font-size: 0.78em;
+  font-size: 0.76em;
   font-weight: 700;
 }
 .badge-appimage {
-  background-color: alpha(@accent_bg_color, 0.16);
-  color: @accent_color;
+  background-color: alpha(#3b82f6, 0.16);
+  color: #3b82f6;
 }
 .badge-deb {
-  background-color: alpha(@warning_color, 0.18);
-  color: @warning_color;
+  background-color: alpha(#f59e0b, 0.18);
+  color: #d97706;
 }
 .badge-rpm {
-  background-color: alpha(@success_color, 0.16);
-  color: @success_color;
+  background-color: alpha(#10b981, 0.18);
+  color: #059669;
 }
 .badge-discovered {
   background-color: alpha(currentColor, 0.09);
-  color: alpha(currentColor, 0.72);
+  color: alpha(currentColor, 0.74);
+}
+.badge-size {
+  background-color: alpha(currentColor, 0.07);
+  color: alpha(currentColor, 0.78);
 }
 .badge-missing {
-  background-color: alpha(@error_color, 0.16);
+  background-color: alpha(@error_color, 0.18);
   color: @error_color;
-}
-.stats-card {
-  background-color: @card_bg_color;
-  border-radius: 14px;
-  padding: 12px 16px;
-  border: 1px solid alpha(currentColor, 0.07);
-}
-.stat-value {
-  font-size: 1.35em;
-  font-weight: 800;
-}
-.stat-label {
-  font-size: 0.8em;
-  opacity: 0.7;
 }
 .destructive-icon:hover {
   color: @error_color;
@@ -159,6 +319,17 @@ CSS = """
   padding: 2px 8px;
   font-size: 0.85em;
   font-weight: 600;
+}
+.section-heading {
+  font-size: 1.05em;
+  font-weight: 800;
+}
+flowboxchild {
+  padding: 0;
+  background: transparent;
+}
+flowboxchild:selected {
+  background: transparent;
 }
 """
 
@@ -201,6 +372,14 @@ def _make_badge(text, css_class):
     return label
 
 
+def _make_logo_image(pixel_size: int) -> Gtk.Image:
+    if LOGO_PATH.is_file():
+        img = Gtk.Image.new_from_file(str(LOGO_PATH))
+        img.set_pixel_size(pixel_size)
+        return img
+    return Gtk.Image(icon_name='appforge', pixel_size=pixel_size)
+
+
 def _pretty_path(path_value) -> str:
     text = str(path_value or '')
     home = str(Path.home())
@@ -233,10 +412,13 @@ def _app_binary_size(app: InstalledApp) -> int:
 class AppForgeWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, initial_files: list[Path] | None = None):
         super().__init__(application=app, title='AppForge')
-        self.set_default_size(920, 820)
-        self.set_size_request(520, 460)
+        self.set_default_size(1020, 840)
+        self.set_size_request(560, 480)
         self.set_icon_name('appforge')
         self.settings = _load_settings()
+        self.view_mode = self.settings.get('view_mode', 'grid')
+        if self.view_mode not in ('grid', 'list'):
+            self.view_mode = 'grid'
         self.selected_files: list[Path] = []
         self.last_rpm: Path | None = None
         self.last_installed_app: InstalledApp | None = None
@@ -252,6 +434,7 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self._build_ui()
         saved_theme = self.settings.get('theme', 'system')
         _apply_theme_scheme(saved_theme)
+        self._update_theme_toggle_icon()
         self._refresh_recent_downloads()
         self._refresh_installed_list()
         if initial_files:
@@ -276,11 +459,11 @@ class AppForgeWindow(Adw.ApplicationWindow):
         saved_theme = self.settings.get('theme', 'system')
         if saved_theme not in ('system', 'light', 'dark'):
             saved_theme = 'system'
-        theme_action = Gio.SimpleAction.new_stateful(
+        self.theme_action = Gio.SimpleAction.new_stateful(
             'theme', GLib.VariantType.new('s'), GLib.Variant.new_string(saved_theme)
         )
-        theme_action.connect('change-state', self._on_theme_changed)
-        self.add_action(theme_action)
+        self.theme_action.connect('change-state', self._on_theme_changed)
+        self.add_action(self.theme_action)
 
     def _on_theme_changed(self, action, value):
         choice = value.get_string()
@@ -288,6 +471,22 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self.settings['theme'] = choice
         _save_settings(self.settings)
         _apply_theme_scheme(choice)
+        self._update_theme_toggle_icon()
+
+    def _on_quick_theme_toggle(self, _btn):
+        manager = Adw.StyleManager.get_default()
+        next_choice = 'light' if manager.get_dark() else 'dark'
+        self.theme_action.change_state(GLib.Variant.new_string(next_choice))
+
+    def _update_theme_toggle_icon(self):
+        if hasattr(self, 'theme_toggle_btn'):
+            is_dark = Adw.StyleManager.get_default().get_dark()
+            self.theme_toggle_btn.set_icon_name(
+                'weather-clear-symbolic' if is_dark else 'weather-clear-night-symbolic'
+            )
+            self.theme_toggle_btn.set_tooltip_text(
+                'Switch to Light Mode' if is_dark else 'Switch to Dark Mode'
+            )
 
     def _on_refresh_action(self):
         self._refresh_recent_downloads()
@@ -319,6 +518,18 @@ class AppForgeWindow(Adw.ApplicationWindow):
     def _build_ui(self):
         self.toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar()
+
+        # Branded left header badge
+        brand = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER, margin_start=4)
+        brand.append(_make_logo_image(24))
+        brand_lbl = Gtk.Label(label='AppForge')
+        brand_lbl.add_css_class('brand-title')
+        brand.append(brand_lbl)
+        ver_lbl = Gtk.Label(label=f'v{VERSION}')
+        ver_lbl.add_css_class('version-pill')
+        brand.append(ver_lbl)
+        header.pack_start(brand)
+
         self.stack = Adw.ViewStack(vexpand=True)
         self.switcher = Adw.ViewSwitcher()
         self.switcher.set_stack(self.stack)
@@ -327,7 +538,16 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self.title_stack.add_named(self.switcher, 'switcher')
         self.title_stack.add_named(Adw.WindowTitle(title='AppForge'), 'title')
         header.set_title_widget(self.title_stack)
+
+        # Right controls: Quick Light/Dark toggle + Main Menu
         header.pack_end(self._build_menu())
+        self.theme_toggle_btn = Gtk.Button(
+            icon_name='weather-clear-night-symbolic',
+            tooltip_text='Toggle Dark / Light Mode',
+        )
+        self.theme_toggle_btn.connect('clicked', self._on_quick_theme_toggle)
+        header.pack_end(self.theme_toggle_btn)
+
         self.toolbar.add_top_bar(header)
 
         self.switcher_bar = Adw.ViewSwitcherBar(stack=self.stack)
@@ -372,7 +592,7 @@ class AppForgeWindow(Adw.ApplicationWindow):
         if not hasattr(Adw, 'Breakpoint'):
             return
         try:
-            bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 700sp'))
+            bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 720sp'))
             bp.add_setter(self.switcher, 'policy', Adw.ViewSwitcherPolicy.NARROW)
             bp.add_setter(self.title_stack, 'visible-child-name', 'title')
             bp.add_setter(self.switcher_bar, 'reveal', True)
@@ -408,16 +628,15 @@ class AppForgeWindow(Adw.ApplicationWindow):
         tint = Gtk.Box(hexpand=True, vexpand=True)
         tint.add_css_class('drop-tint')
         card = Gtk.Box(
-            orientation=Gtk.Orientation.VERTICAL, spacing=10,
+            orientation=Gtk.Orientation.VERTICAL, spacing=12,
             halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
         )
         card.add_css_class('drop-card')
-        icon = Gtk.Image(icon_name='document-open-symbolic', pixel_size=56)
+        card.append(_make_logo_image(64))
         title = Gtk.Label(label='Drop packages to install')
-        title.add_css_class('title-2')
-        hint = Gtk.Label(label='Drop one or more .AppImage, .deb, or .rpm files.')
+        title.add_css_class('title-1')
+        hint = Gtk.Label(label='Release one or more .AppImage, .deb, or .rpm files.')
         hint.add_css_class('dim-label')
-        card.append(icon)
         card.append(title)
         card.append(hint)
         stage = Gtk.Overlay()
@@ -437,53 +656,81 @@ class AppForgeWindow(Adw.ApplicationWindow):
         return self.install_stack
 
     def _build_install_empty(self):
-        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22, valign=Gtk.Align.CENTER)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22)
         clamp = Adw.Clamp(
-            maximum_size=660, margin_top=28, margin_bottom=28,
-            margin_start=24, margin_end=24, tightening_threshold=500,
+            maximum_size=860, margin_top=24, margin_bottom=28,
+            margin_start=24, margin_end=24, tightening_threshold=640,
         )
         clamp.set_child(outer)
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         scroll.set_child(clamp)
 
-        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, halign=Gtk.Align.FILL)
-        hero.add_css_class('hero-dropzone')
+        # 1) Vivid Graphical Hero Banner
+        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24, valign=Gtk.Align.CENTER)
+        hero.add_css_class('hero-banner')
 
-        icon_box = Gtk.Box(halign=Gtk.Align.CENTER)
-        icon_box.add_css_class('hero-icon-badge')
-        icon_box.append(Gtk.Image(icon_name='system-software-install-symbolic', pixel_size=44))
-        hero.append(icon_box)
+        logo_frame = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        logo_frame.add_css_class('hero-logo-frame')
+        logo_frame.append(_make_logo_image(72))
+        hero.append(logo_frame)
 
-        title = Gtk.Label(label='Install Linux Packages')
-        title.add_css_class('title-1')
-        title.set_justify(Gtk.Justification.CENTER)
-        hero.append(title)
+        hero_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True, valign=Gtk.Align.CENTER)
+        title = Gtk.Label(label='Install Any Linux Package', xalign=0, wrap=True)
+        title.add_css_class('hero-title')
+        hero_text.append(title)
 
         desc = Gtk.Label(
             label='Drop one or more .AppImage, .deb, or .rpm files anywhere in this window.\n'
-                  'AppImage and local .deb installs require zero administrator privileges.',
-            wrap=True, justify=Gtk.Justification.CENTER,
+                  'Native Fedora menu integration with icons, launch flags, and zero sudo for local apps.',
+            xalign=0, wrap=True,
         )
-        desc.add_css_class('dim-label')
-        hero.append(desc)
+        desc.add_css_class('hero-subtitle')
+        hero_text.append(desc)
 
-        badges = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER, margin_top=2, margin_bottom=4)
-        badges.append(_make_badge('.AppImage', 'badge-appimage'))
-        badges.append(_make_badge('.deb (Local / RPM)', 'badge-deb'))
-        badges.append(_make_badge('.rpm (dnf)', 'badge-rpm'))
-        hero.append(badges)
-
-        browse = _button_with_icon('Browse Files…', 'document-open-symbolic')
-        browse.add_css_class('suggested-action')
-        browse.add_css_class('pill')
-        browse.set_halign(Gtk.Align.CENTER)
+        cta_row = Gtk.Box(spacing=14, margin_top=8, valign=Gtk.Align.CENTER)
+        browse = _button_with_icon('Browse Packages…', 'document-open-symbolic')
+        browse.add_css_class('hero-cta')
         browse.set_tooltip_text('Choose local package(s) (Ctrl+O)')
         browse.connect('clicked', lambda *_: self._on_pick_file())
-        hero.append(browse)
+        cta_row.append(browse)
 
+        hint = Gtk.Label(label='or drag & drop files here  ·  Ctrl+O', xalign=0)
+        hint.add_css_class('hero-hint')
+        cta_row.append(hint)
+        hero_text.append(cta_row)
+        hero.append(hero_text)
         outer.append(hero)
 
-        self.recent_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, visible=False)
+        # 2) Three Graphical Format Showcase Tiles
+        tiles_row = Gtk.Box(spacing=14, homogeneous=True)
+        for icon_name, icon_cls, heading, sub in (
+            ('application-x-executable-symbolic', 'tile-icon-blue', 'AppImage',
+             'Auto-extracts icons & organizes bundles in ~/Applications.'),
+            ('package-x-generic-symbolic', 'tile-icon-amber', 'Debian (.deb)',
+             'User-local install with zero sudo, or convert to Fedora RPM.'),
+            ('system-software-install-symbolic', 'tile-icon-emerald', 'Fedora (.rpm)',
+             'Inspect package metadata & install cleanly through dnf.'),
+        ):
+            tile = Gtk.Box(spacing=12, valign=Gtk.Align.START)
+            tile.add_css_class('format-tile')
+            ico_box = Gtk.Box(valign=Gtk.Align.START)
+            ico_box.add_css_class(icon_cls)
+            ico_box.append(Gtk.Image(icon_name=icon_name, pixel_size=24))
+            tile.append(ico_box)
+            t_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True)
+            t_lbl = Gtk.Label(label=heading, xalign=0)
+            t_lbl.add_css_class('heading')
+            s_lbl = Gtk.Label(label=sub, xalign=0, wrap=True)
+            s_lbl.add_css_class('dim-label')
+            s_lbl.add_css_class('caption')
+            t_col.append(t_lbl)
+            t_col.append(s_lbl)
+            tile.append(t_col)
+            tiles_row.append(tile)
+        outer.append(tiles_row)
+
+        # 3) Visual Recent Downloads Card Grid
+        self.recent_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, visible=False)
         outer.append(self.recent_box)
         return scroll
 
@@ -504,34 +751,67 @@ class AppForgeWindow(Adw.ApplicationWindow):
             except OSError:
                 pass
         candidates.sort(key=lambda item: item[0], reverse=True)
-        top = candidates[:5]
+        top = candidates[:6]
         if not top:
             self.recent_box.set_visible(False)
             return
 
-        group = Adw.PreferencesGroup(
-            title='Recent in Downloads',
-            description='Select a downloaded package in one click.',
+        hdr = Gtk.Box(spacing=8)
+        hdr_lbl = Gtk.Label(label='Recent in Downloads', xalign=0, hexpand=True)
+        hdr_lbl.add_css_class('section-heading')
+        hdr.append(hdr_lbl)
+        hdr_sub = Gtk.Label(label='Click any package to inspect & install')
+        hdr_sub.add_css_class('dim-label')
+        hdr_sub.add_css_class('caption')
+        hdr.append(hdr_sub)
+        self.recent_box.append(hdr)
+
+        flow = Gtk.FlowBox(
+            selection_mode=Gtk.SelectionMode.NONE,
+            homogeneous=True,
+            min_children_per_line=1,
+            max_children_per_line=2,
+            row_spacing=10,
+            column_spacing=12,
         )
         for mtime, size, path in top:
             suf = path.suffix.lower()
             badge_text, badge_cls, icon_name = self._suffix_visuals(suf)
-            row = Adw.ActionRow(
-                title=path.name,
-                subtitle=f'{self._format_size(size)} · {_relative_time(mtime)}',
+            tile_cls = {'badge-appimage': 'tile-icon-blue', 'badge-deb': 'tile-icon-amber'}.get(
+                badge_cls, 'tile-icon-emerald'
             )
-            row.set_use_markup(False)
-            row.set_activatable(True)
-            row.connect('activated', lambda _r, p=path: self._set_selected_files([p]))
-            icon = Gtk.Image(icon_name=icon_name, pixel_size=24)
-            icon.add_css_class('file-icon')
-            row.add_prefix(icon)
-            row.add_suffix(_make_badge(badge_text, badge_cls))
-            chevron = Gtk.Image(icon_name='go-next-symbolic')
-            chevron.add_css_class('dim-label')
-            row.add_suffix(chevron)
-            group.add(row)
-        self.recent_box.append(group)
+            btn = Gtk.Button()
+            btn.add_css_class('flat')
+            btn.set_tooltip_text(str(path))
+            btn.connect('clicked', lambda _b, p=path: self._set_selected_files([p]))
+
+            card = Gtk.Box(spacing=12, hexpand=True)
+            card.add_css_class('recent-card')
+            ico = Gtk.Box(valign=Gtk.Align.CENTER)
+            ico.add_css_class(tile_cls)
+            ico.append(Gtk.Image(icon_name=icon_name, pixel_size=22))
+            card.append(ico)
+
+            mid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER)
+            name_lbl = Gtk.Label(label=path.name, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+            name_lbl.add_css_class('heading')
+            mid.append(name_lbl)
+            meta = Gtk.Box(spacing=6)
+            meta.append(_make_badge(badge_text, badge_cls))
+            sub_lbl = Gtk.Label(label=f'{self._format_size(size)} · {_relative_time(mtime)}', xalign=0)
+            sub_lbl.add_css_class('dim-label')
+            sub_lbl.add_css_class('caption')
+            meta.append(sub_lbl)
+            mid.append(meta)
+            card.append(mid)
+
+            arrow = Gtk.Image(icon_name='go-next-symbolic', valign=Gtk.Align.CENTER)
+            arrow.add_css_class('dim-label')
+            card.append(arrow)
+
+            btn.set_child(card)
+            flow.append(btn)
+        self.recent_box.append(flow)
         self.recent_box.set_visible(True)
 
     @staticmethod
@@ -539,52 +819,58 @@ class AppForgeWindow(Adw.ApplicationWindow):
         if suffix == '.appimage':
             return 'AppImage', 'badge-appimage', 'application-x-executable-symbolic'
         if suffix == '.rpm':
-            return 'RPM', 'badge-rpm', 'package-x-generic-symbolic'
+            return 'RPM', 'badge-rpm', 'system-software-install-symbolic'
         return 'DEB', 'badge-deb', 'package-x-generic-symbolic'
 
     def _build_install_selected(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         clamp = Adw.Clamp(
-            maximum_size=700, margin_top=24, margin_bottom=24,
-            margin_start=24, margin_end=24, tightening_threshold=520,
+            maximum_size=760, margin_top=24, margin_bottom=24,
+            margin_start=24, margin_end=24, tightening_threshold=560,
         )
         clamp.set_child(box)
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         scroll.set_child(clamp)
 
-        files = Adw.PreferencesGroup(title='Selected Package')
-        self.file_row = Adw.ActionRow(title='No package selected', subtitle='Supports .AppImage, .deb, and .rpm')
-        self.file_row.set_use_markup(False)
-        self.file_row.set_subtitle_lines(2)
+        # Rich Selected Package Banner Card
+        sel_card = Gtk.Box(spacing=16, valign=Gtk.Align.CENTER)
+        sel_card.add_css_class('selected-hero')
+        self.file_icon_box = Gtk.Box(valign=Gtk.Align.CENTER)
+        self.file_icon_box.add_css_class('tile-icon-blue')
         self.file_icon = Gtk.Image(icon_name='package-x-generic-symbolic', pixel_size=34)
-        self.file_icon.add_css_class('file-icon')
-        self.file_row.add_prefix(self.file_icon)
+        self.file_icon_box.append(self.file_icon)
+        sel_card.append(self.file_icon_box)
 
+        sel_info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, hexpand=True, valign=Gtk.Align.CENTER)
+        title_line = Gtk.Box(spacing=8)
+        self.file_title_lbl = Gtk.Label(label='No package selected', xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        self.file_title_lbl.add_css_class('selected-title')
+        title_line.append(self.file_title_lbl)
         self.file_kind_badge = _make_badge('Package', 'badge-appimage')
-        self.file_row.add_suffix(self.file_kind_badge)
+        title_line.append(self.file_kind_badge)
+        sel_info.append(title_line)
 
+        self.file_sub_lbl = Gtk.Label(label='Supports .AppImage, .deb, and .rpm', xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        self.file_sub_lbl.add_css_class('dim-label')
+        self.file_sub_lbl.add_css_class('caption')
+        sel_info.append(self.file_sub_lbl)
+
+        self.inspect_lbl = Gtk.Label(label='', xalign=0, wrap=True, visible=False)
+        self.inspect_lbl.add_css_class('caption')
+        sel_info.append(self.inspect_lbl)
+        sel_card.append(sel_info)
+
+        sel_btns = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
         self.pick_btn = _button_with_icon('Change…', 'document-open-symbolic')
-        self.pick_btn.set_valign(Gtk.Align.CENTER)
         self.pick_btn.set_tooltip_text('Choose other package(s) (Ctrl+O)')
         self.pick_btn.connect('clicked', lambda *_: self._on_pick_file())
-        self.file_row.add_suffix(self.pick_btn)
-
-        clear = Gtk.Button(
-            icon_name='window-close-symbolic', valign=Gtk.Align.CENTER,
-            tooltip_text='Clear selection (Esc)',
-        )
+        sel_btns.append(self.pick_btn)
+        clear = Gtk.Button(icon_name='window-close-symbolic', tooltip_text='Clear selection (Esc)')
         clear.add_css_class('flat')
         clear.connect('clicked', lambda *_: self._clear_selection())
-        self.file_row.add_suffix(clear)
-        files.add(self.file_row)
-
-        # Live package inspector metadata row (version, arch, summary)
-        self.inspect_row = Adw.ActionRow(title='Inspecting package…', visible=False)
-        self.inspect_row.set_use_markup(False)
-        self.inspect_row.set_subtitle_lines(2)
-        self.inspect_row.add_prefix(Gtk.Image(icon_name='dialog-information-symbolic'))
-        files.add(self.inspect_row)
-        box.append(files)
+        sel_btns.append(clear)
+        sel_card.append(sel_btns)
+        box.append(sel_card)
 
         self.rpm_banner = Adw.Banner(title='RPM ready', button_label='Install with dnf')
         self.rpm_banner.set_revealed(False)
@@ -638,6 +924,7 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self.status_label.add_css_class('dim-label')
         top.append(self.status_label)
         self.quick_launch_btn = _button_with_icon('Launch', 'media-playback-start-symbolic')
+        self.quick_launch_btn.add_css_class('suggested-action')
         self.quick_launch_btn.add_css_class('pill')
         self.quick_launch_btn.set_valign(Gtk.Align.CENTER)
         self.quick_launch_btn.set_visible(False)
@@ -654,17 +941,11 @@ class AppForgeWindow(Adw.ApplicationWindow):
             subtitle='Detailed output from package extraction and setup',
         )
         self.log_expander.add_prefix(Gtk.Image(icon_name='utilities-terminal-symbolic'))
-        copy = Gtk.Button(
-            icon_name='edit-copy-symbolic', tooltip_text='Copy activity log',
-            valign=Gtk.Align.CENTER,
-        )
+        copy = Gtk.Button(icon_name='edit-copy-symbolic', tooltip_text='Copy activity log', valign=Gtk.Align.CENTER)
         copy.add_css_class('flat')
         copy.connect('clicked', self._copy_log)
         self.log_expander.add_suffix(copy)
-        clear_log = Gtk.Button(
-            icon_name='user-trash-symbolic', tooltip_text='Clear activity log',
-            valign=Gtk.Align.CENTER,
-        )
+        clear_log = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text='Clear activity log', valign=Gtk.Align.CENTER)
         clear_log.add_css_class('flat')
         clear_log.connect('clicked', lambda *_: self.log_view.get_buffer().set_text(''))
         self.log_expander.add_suffix(clear_log)
@@ -695,23 +976,31 @@ class AppForgeWindow(Adw.ApplicationWindow):
         return scroll
 
     def _build_installed_page(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         clamp = Adw.Clamp(
-            maximum_size=740, margin_top=24, margin_bottom=24,
-            margin_start=24, margin_end=24, tightening_threshold=540,
+            maximum_size=940, margin_top=22, margin_bottom=28,
+            margin_start=24, margin_end=24, tightening_threshold=680,
         )
         clamp.set_child(box)
         scroll = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         scroll.set_child(clamp)
 
-        self.stats_strip = Gtk.Box(spacing=12, homogeneous=True, visible=False)
-        self.stat_total_lbl = self._add_stat_card(self.stats_strip, 'Installed Apps')
-        self.stat_appimage_lbl = self._add_stat_card(self.stats_strip, 'AppImages')
-        self.stat_deb_lbl = self._add_stat_card(self.stats_strip, 'Debian Local')
+        # Graphical Dashboard Stats Strip
+        self.stats_strip = Gtk.Box(spacing=14, homogeneous=True, visible=False)
+        self.stat_total_lbl = self._add_stat_card(
+            self.stats_strip, 'Installed Apps', 'view-app-grid-symbolic', 'tile-icon-blue'
+        )
+        self.stat_breakdown_lbl = self._add_stat_card(
+            self.stats_strip, 'AppImages · Debian', 'package-x-generic-symbolic', 'tile-icon-purple'
+        )
+        self.stat_storage_lbl = self._add_stat_card(
+            self.stats_strip, 'Library Size', 'drive-harddisk-symbolic', 'tile-icon-emerald'
+        )
         box.append(self.stats_strip)
 
+        # Search + Filter + Sort + Grid/List Toggle + Refresh
         tools = Gtk.Box(spacing=8)
-        self.search_entry = Gtk.SearchEntry(placeholder_text='Search applications…', hexpand=True)
+        self.search_entry = Gtk.SearchEntry(placeholder_text='Search your applications…', hexpand=True)
         self.search_entry.set_tooltip_text('Search by name or path (Ctrl+F)')
         self.search_entry.connect('search-changed', lambda *_: self._render_installed_list())
         tools.append(self.search_entry)
@@ -728,6 +1017,21 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self.sort_filter.connect('notify::selected', lambda *_: self._render_installed_list())
         tools.append(self.sort_filter)
 
+        # Grid / List segmented toggle
+        view_box = Gtk.Box()
+        view_box.add_css_class('linked')
+        self.grid_view_btn = Gtk.ToggleButton(
+            icon_name='view-grid-symbolic', tooltip_text='Card Grid View', active=(self.view_mode == 'grid')
+        )
+        self.list_view_btn = Gtk.ToggleButton(
+            icon_name='view-list-symbolic', tooltip_text='Compact List View', active=(self.view_mode == 'list')
+        )
+        self.list_view_btn.set_group(self.grid_view_btn)
+        self.grid_view_btn.connect('toggled', self._on_view_mode_toggled)
+        view_box.append(self.grid_view_btn)
+        view_box.append(self.list_view_btn)
+        tools.append(view_box)
+
         self.refresh_btn = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Refresh applications (Ctrl+R)')
         self.refresh_btn.set_valign(Gtk.Align.CENTER)
         self.refresh_btn.connect('clicked', lambda *_: self._refresh_installed_list())
@@ -739,17 +1043,29 @@ class AppForgeWindow(Adw.ApplicationWindow):
         return scroll
 
     @staticmethod
-    def _add_stat_card(container, caption):
-        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, halign=Gtk.Align.FILL)
+    def _add_stat_card(container, caption, icon_name, icon_cls):
+        card = Gtk.Box(spacing=14, valign=Gtk.Align.CENTER)
         card.add_css_class('stats-card')
+        ico = Gtk.Box(valign=Gtk.Align.CENTER)
+        ico.add_css_class(icon_cls)
+        ico.append(Gtk.Image(icon_name=icon_name, pixel_size=22))
+        card.append(ico)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
         val = Gtk.Label(label='0', xalign=0)
         val.add_css_class('stat-value')
         lbl = Gtk.Label(label=caption, xalign=0)
         lbl.add_css_class('stat-label')
-        card.append(val)
-        card.append(lbl)
+        col.append(val)
+        col.append(lbl)
+        card.append(col)
         container.append(card)
         return val
+
+    def _on_view_mode_toggled(self, btn):
+        self.view_mode = 'grid' if btn.get_active() else 'list'
+        self.settings['view_mode'] = self.view_mode
+        _save_settings(self.settings)
+        self._render_installed_list()
 
     # --------------------------------------------------------------- helpers
 
@@ -843,12 +1159,107 @@ class AppForgeWindow(Adw.ApplicationWindow):
         total = len(self.apps)
         appimages = sum(1 for a in self.apps if a.kind == 'appimage')
         debs = total - appimages
+        total_bytes = sum(_app_binary_size(a) for a in self.apps)
         self.stat_total_lbl.set_label(str(total))
-        self.stat_appimage_lbl.set_label(str(appimages))
-        self.stat_deb_lbl.set_label(str(debs))
+        self.stat_breakdown_lbl.set_label(f'{appimages} · {debs}')
+        self.stat_storage_lbl.set_label(self._format_size(total_bytes) if total_bytes else '0 MB')
         self.stats_strip.set_visible(total > 0)
         if hasattr(self.installed_page_meta, 'set_badge_number'):
             self.installed_page_meta.set_badge_number(total)
+
+    def _build_app_card(self, app: InstalledApp) -> Gtk.Widget:
+        healthy = is_app_healthy(app)
+        size_bytes = _app_binary_size(app)
+
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        card.add_css_class('app-card')
+
+        # Colored gradient top accent bar
+        strip = Gtk.Box()
+        strip.add_css_class('app-card-strip-appimage' if app.kind == 'appimage' else 'app-card-strip-deb')
+        card.append(strip)
+
+        # Card main body
+        body = Gtk.Box(spacing=14, vexpand=True)
+        body.add_css_class('app-card-body')
+
+        icon_box = Gtk.Box(valign=Gtk.Align.START, halign=Gtk.Align.CENTER)
+        icon_box.add_css_class('app-icon-squircle')
+        icon = Gtk.Image(pixel_size=50)
+        self._apply_app_icon(icon, app)
+        icon_box.append(icon)
+        body.append(icon_box)
+
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True)
+        title = Gtk.Label(label=app.name, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        title.add_css_class('app-card-title')
+        info.append(title)
+
+        badges = Gtk.Box(spacing=6)
+        if not healthy:
+            badges.append(_make_badge('Missing', 'badge-missing'))
+        if app.kind == 'appimage':
+            badges.append(_make_badge('AppImage', 'badge-appimage'))
+        else:
+            badges.append(_make_badge('Debian', 'badge-deb'))
+        if size_bytes:
+            badges.append(_make_badge(self._format_size(size_bytes), 'badge-size'))
+        if not app.managed:
+            badges.append(_make_badge('Discovered', 'badge-discovered'))
+        info.append(badges)
+
+        path_lbl = Gtk.Label(label=_pretty_path(app.exec_path), xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE)
+        path_lbl.add_css_class('app-card-path')
+        path_lbl.set_tooltip_text(app.exec_path)
+        info.append(path_lbl)
+        body.append(info)
+        card.append(body)
+
+        # Card graphical action footer
+        footer = Gtk.Box(spacing=6)
+        footer.add_css_class('app-card-footer')
+
+        launch_btn = _button_with_icon('Launch', 'media-playback-start-symbolic')
+        launch_btn.add_css_class('suggested-action')
+        launch_btn.add_css_class('launch-pill')
+        launch_btn.set_sensitive(healthy)
+        launch_btn.connect('clicked', lambda _b, a=app: self._on_launch(a))
+        footer.append(launch_btn)
+
+        spacer = Gtk.Box(hexpand=True)
+        footer.append(spacer)
+
+        if app.managed:
+            edit_btn = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Edit shortcut & launch flags')
+            edit_btn.add_css_class('flat')
+            edit_btn.add_css_class('circular')
+            edit_btn.connect('clicked', lambda _b, a=app: self._show_edit_dialog(a))
+            footer.append(edit_btn)
+
+        info_btn = Gtk.Button(icon_name='dialog-information-symbolic', tooltip_text='Application details')
+        info_btn.add_css_class('flat')
+        info_btn.add_css_class('circular')
+        info_btn.connect('clicked', lambda _b, a=app: self._show_app_details(a))
+        footer.append(info_btn)
+
+        folder_btn = Gtk.Button(icon_name='folder-open-symbolic', tooltip_text='Show application folder')
+        folder_btn.add_css_class('flat')
+        folder_btn.add_css_class('circular')
+        folder_btn.connect('clicked', lambda _b, a=app: self._on_show_folder(a))
+        footer.append(folder_btn)
+
+        trash_btn = Gtk.Button(
+            icon_name='user-trash-symbolic',
+            tooltip_text='Uninstall application' if app.managed else 'Remove shortcut only',
+        )
+        trash_btn.add_css_class('flat')
+        trash_btn.add_css_class('circular')
+        trash_btn.add_css_class('destructive-icon')
+        trash_btn.connect('clicked', lambda _b, a=app: self._on_uninstall(a))
+        footer.append(trash_btn)
+
+        card.append(footer)
+        return card
 
     def _render_installed_list(self):
         while child := self.installed_box.get_first_child():
@@ -865,8 +1276,8 @@ class AppForgeWindow(Adw.ApplicationWindow):
             if not self.apps:
                 page = Adw.StatusPage(
                     icon_name='system-software-install-symbolic',
-                    title='Your apps belong here',
-                    description='Packages installed with AppForge and discovered AppImages will appear here.',
+                    title='Your app library is empty',
+                    description='Packages installed with AppForge and discovered AppImages will appear here as visual cards.',
                 )
                 button = _button_with_icon('Install a Package', 'list-add-symbolic')
                 button.add_css_class('suggested-action')
@@ -896,83 +1307,83 @@ class AppForgeWindow(Adw.ApplicationWindow):
         else:
             matches.sort(key=lambda item: item.name.casefold())
 
-        group = Adw.PreferencesGroup(title=f'Showing {len(matches)} of {len(self.apps)}')
-        for app in matches:
-            healthy = is_app_healthy(app)
-            row = Adw.ActionRow(title=app.name, subtitle=_pretty_path(app.exec_path))
-            row.set_use_markup(False)
-            row.set_subtitle_lines(1)
-            row.set_tooltip_text(app.exec_path)
-            if hasattr(row, 'set_activatable'):
-                row.set_activatable(True)
-                row.connect('activated', lambda _row, a=app: self._on_launch(a))
+        if self.view_mode == 'grid':
+            hdr = Gtk.Label(label=f'Showing {len(matches)} of {len(self.apps)} applications', xalign=0)
+            hdr.add_css_class('dim-label')
+            hdr.add_css_class('caption')
+            self.installed_box.append(hdr)
 
-            icon = Gtk.Image(pixel_size=38)
-            self._apply_app_icon(icon, app)
-            row.add_prefix(icon)
-
-            badges = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, margin_end=4)
-            if not healthy:
-                badges.append(_make_badge('Missing', 'badge-missing'))
-            if app.kind == 'appimage':
-                badges.append(_make_badge('AppImage', 'badge-appimage'))
-            else:
-                badges.append(_make_badge('Debian', 'badge-deb'))
-            if not app.managed:
-                badges.append(_make_badge('Discovered', 'badge-discovered'))
-            row.add_suffix(badges)
-
-            launch_btn = Gtk.Button(
-                icon_name='media-playback-start-symbolic',
-                tooltip_text=f'Launch {app.name}',
-                valign=Gtk.Align.CENTER,
-                sensitive=healthy,
+            flow = Gtk.FlowBox(
+                selection_mode=Gtk.SelectionMode.NONE,
+                homogeneous=True,
+                min_children_per_line=1,
+                max_children_per_line=2,
+                row_spacing=14,
+                column_spacing=14,
             )
-            launch_btn.add_css_class('flat')
-            launch_btn.connect('clicked', lambda _b, a=app: self._on_launch(a))
-            row.add_suffix(launch_btn)
+            for app in matches:
+                card = self._build_app_card(app)
+                flow.append(card)
+                self.app_rows.append(card)
+            self.installed_box.append(flow)
+        else:
+            group = Adw.PreferencesGroup(title=f'Showing {len(matches)} of {len(self.apps)}')
+            for app in matches:
+                healthy = is_app_healthy(app)
+                row = Adw.ActionRow(title=app.name, subtitle=_pretty_path(app.exec_path))
+                row.set_use_markup(False)
+                row.set_subtitle_lines(1)
+                row.set_tooltip_text(app.exec_path)
+                if hasattr(row, 'set_activatable'):
+                    row.set_activatable(True)
+                    row.connect('activated', lambda _row, a=app: self._on_launch(a))
 
-            if app.managed:
-                edit_btn = Gtk.Button(
-                    icon_name='document-edit-symbolic',
-                    tooltip_text='Edit shortcut & launch flags',
-                    valign=Gtk.Align.CENTER,
-                )
-                edit_btn.add_css_class('flat')
-                edit_btn.connect('clicked', lambda _b, a=app: self._show_edit_dialog(a))
-                row.add_suffix(edit_btn)
+                icon = Gtk.Image(pixel_size=38)
+                self._apply_app_icon(icon, app)
+                row.add_prefix(icon)
 
-            info_btn = Gtk.Button(
-                icon_name='dialog-information-symbolic',
-                tooltip_text='Application details',
-                valign=Gtk.Align.CENTER,
-            )
-            info_btn.add_css_class('flat')
-            info_btn.connect('clicked', lambda _b, a=app: self._show_app_details(a))
-            row.add_suffix(info_btn)
+                badges = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, margin_end=4)
+                if not healthy:
+                    badges.append(_make_badge('Missing', 'badge-missing'))
+                badges.append(_make_badge('AppImage' if app.kind == 'appimage' else 'Debian',
+                                          'badge-appimage' if app.kind == 'appimage' else 'badge-deb'))
+                if not app.managed:
+                    badges.append(_make_badge('Discovered', 'badge-discovered'))
+                row.add_suffix(badges)
 
-            folder_btn = Gtk.Button(
-                icon_name='folder-open-symbolic',
-                tooltip_text='Show application folder',
-                valign=Gtk.Align.CENTER,
-            )
-            folder_btn.add_css_class('flat')
-            folder_btn.connect('clicked', lambda _b, a=app: self._on_show_folder(a))
-            row.add_suffix(folder_btn)
+                launch_btn = Gtk.Button(icon_name='media-playback-start-symbolic', tooltip_text=f'Launch {app.name}',
+                                        valign=Gtk.Align.CENTER, sensitive=healthy)
+                launch_btn.add_css_class('flat')
+                launch_btn.connect('clicked', lambda _b, a=app: self._on_launch(a))
+                row.add_suffix(launch_btn)
 
-            trash_btn = Gtk.Button(
-                icon_name='user-trash-symbolic',
-                tooltip_text='Uninstall application' if app.managed else 'Remove shortcut only',
-                valign=Gtk.Align.CENTER,
-            )
-            trash_btn.add_css_class('flat')
-            trash_btn.add_css_class('destructive-icon')
-            trash_btn.connect('clicked', lambda _b, a=app: self._on_uninstall(a))
-            row.add_suffix(trash_btn)
+                if app.managed:
+                    edit_btn = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Edit shortcut', valign=Gtk.Align.CENTER)
+                    edit_btn.add_css_class('flat')
+                    edit_btn.connect('clicked', lambda _b, a=app: self._show_edit_dialog(a))
+                    row.add_suffix(edit_btn)
 
-            group.add(row)
-            self.app_rows.append(row)
-        self.installed_box.append(group)
+                info_btn = Gtk.Button(icon_name='dialog-information-symbolic', tooltip_text='Details', valign=Gtk.Align.CENTER)
+                info_btn.add_css_class('flat')
+                info_btn.connect('clicked', lambda _b, a=app: self._show_app_details(a))
+                row.add_suffix(info_btn)
+
+                folder_btn = Gtk.Button(icon_name='folder-open-symbolic', tooltip_text='Open folder', valign=Gtk.Align.CENTER)
+                folder_btn.add_css_class('flat')
+                folder_btn.connect('clicked', lambda _b, a=app: self._on_show_folder(a))
+                row.add_suffix(folder_btn)
+
+                trash_btn = Gtk.Button(icon_name='user-trash-symbolic',
+                                       tooltip_text='Uninstall' if app.managed else 'Remove shortcut',
+                                       valign=Gtk.Align.CENTER)
+                trash_btn.add_css_class('flat')
+                trash_btn.add_css_class('destructive-icon')
+                trash_btn.connect('clicked', lambda _b, a=app: self._on_uninstall(a))
+                row.add_suffix(trash_btn)
+
+                group.add(row)
+                self.app_rows.append(row)
+            self.installed_box.append(group)
         self.installed_box.set_sensitive(not self.busy)
 
     def _clear_filters(self):
@@ -1102,7 +1513,7 @@ class AppForgeWindow(Adw.ApplicationWindow):
     def _show_app_details(self, app):
         dialog = Adw.Dialog(title=app.name)
         dialog.set_content_width(480)
-        dialog.set_content_height(480)
+        dialog.set_content_height(500)
         toolbar = Adw.ToolbarView()
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
         header.set_title_widget(Adw.WindowTitle(title=app.name, subtitle=self._app_kind_label(app)))
@@ -1276,26 +1687,33 @@ class AppForgeWindow(Adw.ApplicationWindow):
 
         for cls in ('badge-appimage', 'badge-deb', 'badge-rpm'):
             self.file_kind_badge.remove_css_class(cls)
+        for cls in ('tile-icon-blue', 'tile-icon-amber', 'tile-icon-emerald', 'tile-icon-purple'):
+            self.file_icon_box.remove_css_class(cls)
 
         if len(resolved) == 1:
             p = resolved[0]
             badge_text, badge_cls, icon_name = self._suffix_visuals(p.suffix.lower())
+            tile_cls = {'badge-appimage': 'tile-icon-blue', 'badge-deb': 'tile-icon-amber'}.get(
+                badge_cls, 'tile-icon-emerald'
+            )
             self.file_icon.set_from_icon_name(icon_name)
+            self.file_icon_box.add_css_class(tile_cls)
             self.file_kind_badge.set_label(badge_text)
             self.file_kind_badge.add_css_class(badge_cls)
-            self.file_row.set_title(p.name)
-            self.file_row.set_subtitle(f'{self._format_size(total_size)} · {_pretty_path(p.parent)}')
+            self.file_title_lbl.set_label(p.name)
+            self.file_sub_lbl.set_label(f'{self._format_size(total_size)} · {_pretty_path(p.parent)}')
             self._inspect_single_package(p)
         else:
             self.file_icon.set_from_icon_name('package-x-generic-symbolic')
-            self.file_kind_badge.set_label(f'{len(resolved)} packages')
+            self.file_icon_box.add_css_class('tile-icon-purple')
+            self.file_kind_badge.set_label(f'{len(resolved)} queued')
             self.file_kind_badge.add_css_class('badge-appimage')
-            self.file_row.set_title(f'{len(resolved)} packages queued for installation')
+            self.file_title_lbl.set_label(f'{len(resolved)} packages ready to install')
             names = ', '.join(p.name for p in resolved[:3])
             if len(resolved) > 3:
                 names += f' +{len(resolved) - 3} more'
-            self.file_row.set_subtitle(f'{self._format_size(total_size)} total · {names}')
-            self.inspect_row.set_visible(False)
+            self.file_sub_lbl.set_label(f'{self._format_size(total_size)} total · {names}')
+            self.inspect_lbl.set_visible(False)
 
         self.move_row.set_visible(has_appimage)
         self.deb_mode_row.set_visible(has_deb)
@@ -1315,9 +1733,8 @@ class AppForgeWindow(Adw.ApplicationWindow):
     def _inspect_single_package(self, path: Path):
         self._inspect_serial += 1
         serial = self._inspect_serial
-        self.inspect_row.set_title('Inspecting package metadata…')
-        self.inspect_row.set_subtitle('')
-        self.inspect_row.set_visible(True)
+        self.inspect_lbl.set_label('Inspecting package metadata…')
+        self.inspect_lbl.set_visible(True)
 
         def worker():
             try:
@@ -1332,8 +1749,10 @@ class AppForgeWindow(Adw.ApplicationWindow):
                     parts.append(f"v{info['version']}")
                 if info.get('arch'):
                     parts.append(info['arch'])
-                self.inspect_row.set_title(' · '.join(parts))
-                self.inspect_row.set_subtitle(info.get('summary') or 'Ready to install')
+                line = ' · '.join(parts)
+                if info.get('summary'):
+                    line += f" — {info['summary']}"
+                self.inspect_lbl.set_label(line)
                 return False
             GLib.idle_add(finish)
         threading.Thread(target=worker, daemon=True).start()
@@ -1345,10 +1764,9 @@ class AppForgeWindow(Adw.ApplicationWindow):
         self.last_rpm = None
         self.last_installed_app = None
         self.rpm_banner.set_revealed(False)
-        self.inspect_row.set_visible(False)
-        self.file_row.set_title('No package selected')
-        self.file_row.set_subtitle('Supports .AppImage, .deb, and .rpm')
-        self.file_icon.set_from_icon_name('package-x-generic-symbolic')
+        self.inspect_lbl.set_visible(False)
+        self.file_title_lbl.set_label('No package selected')
+        self.file_sub_lbl.set_label('Supports .AppImage, .deb, and .rpm')
         self.extra_flags_row.set_text('')
         self.install_stack.set_visible_child_name('empty')
         self._set_status_style('idle', 'Ready when you are')
@@ -1651,7 +2069,7 @@ class AppForgeApplication(Adw.Application):
             copyright=f'© 2026 {AUTHOR}',
             website=REPO_URL,
             issue_url=f'{REPO_URL}/issues',
-            comments='Native AppImage, Debian (.deb), and RPM package integration for Fedora.',
+            comments='Graphical AppImage, Debian (.deb), and RPM package manager for Fedora.',
             license_type=Gtk.License.MIT_X11,
         )
         if hasattr(Adw, 'AboutDialog'):

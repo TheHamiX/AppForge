@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 — 2026-12-16
+
+- **Major Graphical UI Redesign**:
+  - Vivid gradient **Hero Banner** with a new multi-stop glassmorphic **AppForge vector logo**, luminous CTA button, and 3 color-coded format showcase tiles (`AppImage`, `.deb`, `.rpm`).
+  - **Visual App Store Card Grid** (`Gtk.FlowBox`) in the Applications view with colored gradient top accent bars, large 50px squircle app icons, size & type pills, prominent **Launch** buttons, and a persistent **Grid / List View** toggle.
+  - **Graphical Dashboard Stats Strip** with colored icon badges showing total apps, package breakdown, and total library disk size.
+  - **Visual Recent Downloads Cards** in a 2-column grid for one-click selection.
+  - **Branded HeaderBar** with AppForge logo, version pill, and one-click **Light / Dark** theme toggle button.
+
 ## 3.0.0 — 2026-12-16
 
 - **Direct `.rpm` package support** alongside `.AppImage` and `.deb`.
