@@ -1,8 +1,8 @@
-# AppForge 3.1
+# AppForge 4.0
 
 **Created by [TheHamiX](https://github.com/TheHamiX)**
 
-AppForge is a native **GTK 4 / Libadwaita** package manager for Fedora Linux that makes installing and managing **`.AppImage`**, **`.deb`**, and **`.rpm`** packages effortless — with a modern GNOME interface, zero administrator privileges required for AppImages & local `.deb` installs, and full CLI support.
+AppForge 4.0 is a native **GTK 4 / Libadwaita** package workbench for Fedora Linux that makes installing, inspecting, and managing **`.AppImage`**, **`.deb`**, and **`.rpm`** packages effortless — featuring a responsive 4-workspace sidebar architecture, custom Cairo vector gauges, an inline master-detail app inspector, zero-sudo local installs, and full CLI support.
 
 ---
 

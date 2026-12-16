@@ -811,3 +811,49 @@ def update_app_shortcut(
     _save_manifest(manifest)
     _refresh_desktop_caches()
     return updated
+
+
+def get_system_diagnostics() -> list[dict]:
+    """Return status checks for Fedora package integration capabilities."""
+    fuse_ok = has_fuse2()
+    dpkg_ok = bool(shutil.which("dpkg-deb"))
+    alien_ok = bool(shutil.which("alien")) and bool(shutil.which("rpmbuild"))
+    dnf_ok = bool(shutil.which("dnf")) and bool(shutil.which("pkexec"))
+    cache_ok = bool(shutil.which("update-desktop-database")) and bool(shutil.which("gtk-update-icon-cache"))
+    return [
+        {
+            "id": "fuse2",
+            "title": "AppImage Runtime (FUSE 2)",
+            "ok": fuse_ok,
+            "status": "Installed (libfuse.so.2)" if fuse_ok else "Missing — older AppImages may not start",
+            "action": "install-fuse" if not fuse_ok else "",
+        },
+        {
+            "id": "dpkg",
+            "title": "Local Debian Extraction (dpkg-deb)",
+            "ok": dpkg_ok,
+            "status": "Available — zero-sudo .deb extraction ready" if dpkg_ok else "Missing dpkg package",
+            "action": "",
+        },
+        {
+            "id": "dnf",
+            "title": "Native Fedora RPM Installer (dnf + pkexec)",
+            "ok": dnf_ok,
+            "status": "Available — system .rpm installation ready" if dnf_ok else "pkexec or dnf unavailable",
+            "action": "",
+        },
+        {
+            "id": "alien",
+            "title": "Debian to RPM Converter (alien + rpmbuild)",
+            "ok": alien_ok,
+            "status": "Available — .deb to .rpm conversion ready" if alien_ok else "Optional (install alien & rpm-build to enable)",
+            "action": "",
+        },
+        {
+            "id": "caches",
+            "title": "GNOME Desktop and Icon Cache Tools",
+            "ok": cache_ok,
+            "status": "Available" if cache_ok else "Optional cache tools not found",
+            "action": "rebuild-caches",
+        },
+    ]

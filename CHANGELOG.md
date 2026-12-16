@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.0.0 — 2026-12-16
+
+- **Complete Workbench UI/UX Overhaul**:
+  - **Split Navigation Architecture (`Adw.OverlaySplitView`)**: Left navigation rail with live counts and 4 dedicated workspaces (`Install Package`, `Downloads Inbox`, `App Library`, `System & Health`) plus instant keyboard shortcuts (`Ctrl+1..4`). Ergonomically sized (`1060×680`) to fit `1366×768` laptop displays comfortably while scaling cleanly on larger monitors.
+  - **Custom PyCairo Vector Graphics**: Blueprint-style interactive `DropReticleCanvas` and hardware-instrument `SegmentedStorageBar` storage breakdown gauges in both the sidebar and System Health view.
+  - **4-Stage Visual Install Pipeline**: Live step indicator (`1 · Verify` → `2 · Extract` → `3 · Integrate` → `4 · Ready`) synchronized with package extraction and desktop integration.
+  - **Inline Master-Detail App Inspector**: Slide-in right inspector pane in `App Library` (no modal blocking!) with app pinning/favorites (`★`), 1-click path copy, inline launcher/icon editor, and 1-click flag preset chips (`+ --no-sandbox`, `+ --ozone-platform=wayland`).
+  - **Dedicated Downloads Inbox & System Health**: Full `~/Downloads` scanner with 1-click staging, Fedora runtime diagnostics (`FUSE 2`, `dpkg-deb`, `dnf`, `alien`, caches), and a 1-click **Broken Shortcut Cleaner**.
+  - **Tactile Micro-Interactions**: Explicit `<170ms` `cubic-bezier(0.23, 1, 0.32, 1)` transitions, subtle `:active` press scale (`0.97`), and zero-latency workspace switching.
+
 ## 3.1.0 — 2026-12-16
 
 - **Major Graphical UI Redesign**:
