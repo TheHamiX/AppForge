@@ -53,3 +53,16 @@ AppForge installs into `~/.local/share/appforge/` with a launcher at `~/.local/b
 
 Created and maintained by **[TheHamiX](https://github.com/TheHamiX)**.
 Released under the [MIT License](LICENSE).
+
+---
+
+<h3 align="center">☕ Support my work</h3>
+
+<p align="center">
+  If you find this project useful, you can support me with crypto. Thank you!
+</p>
+
+<p align="center">
+  <b>BNB Smart Chain (BEP20)</b><br/>
+  <code>0xAA1Ecc4985f8b5060116E1438014B3fe4640d3Be</code>
+</p>
