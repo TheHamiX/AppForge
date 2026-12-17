@@ -63,6 +63,16 @@ Released under the [MIT License](LICENSE).
 </p>
 
 <p align="center">
-  <b>USDT on BNB Smart Chain (BEP20)</b> / <b>Ethereum (ERC20)</b><br/>
+  <b>USDT (TRC20) — Tron</b><br/>
+  <code>TLtZ3MzfBxE9eE9C9XafMjArRSZ7jjrbCK</code>
+</p>
+
+<p align="center">
+  <b>USDT (BEP20) — BNB Smart Chain</b><br/>
+  <code>0xAA1Ecc4985f8b5060116E1438014B3fe4640d3Be</code>
+</p>
+
+<p align="center">
+  <b>USDT (ERC20) — Ethereum</b><br/>
   <code>0xAA1Ecc4985f8b5060116E1438014B3fe4640d3Be</code>
 </p>
