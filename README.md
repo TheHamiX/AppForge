@@ -53,3 +53,17 @@ AppForge installs into `~/.local/share/appforge/` with a launcher at `~/.local/b
 
 Created and maintained by **[TheHamiX](https://github.com/TheHamiX)**.
 Released under the [MIT License](LICENSE).
+
+---
+
+<h3 align="center">☕ Support my work</h3>
+
+<p align="center">
+  If you find this project useful, you can buy me a coffee. Your support helps me keep building and maintaining free and open-source software.
+</p>
+
+<p align="center">
+  <a href="https://buymeacoffee.com/thehamix" target="_blank">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-thehamix-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" />
+  </a>
+</p>
